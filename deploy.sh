@@ -701,11 +701,13 @@ select_size_and_search() {
     fi
     # shellcheck disable=SC2086
     in_list "$SEARCH" $enums || die "search engine must be one of: $enums"
-    # IQ Server refuses PostgreSQL for the Nexus One index above 10,000 applications, and
-    # builtin writes no nexusOne.connection, so at L and XL Nexus One would have no backend.
+    # PostgreSQL holds the Nexus One index for up to 10,000 applications. IQ Server checks that only
+    # when the backend is first chosen: a new deployment passes and then grows past it, and an estate
+    # already above it is refused, with no OpenSearch to choose instead since builtin writes no
+    # nexusOne.connection.
     if [[ "$SEARCH" == builtin ]] && in_list "$SIZE" l xl; then
         say "" >&2
-        say "Warning: size $SIZE is for estates above 10,000 applications. With builtin, Nexus One keeps its index in IQ Server's PostgreSQL database, which IQ Server refuses above 10,000 applications, and no OpenSearch is created to choose instead, so Nexus One would have no index. Use --search-engine opensearch at size $SIZE unless the estate stays at 10,000 applications or fewer." >&2
+        say "Warning: size $SIZE is for estates above 10,000 applications. With builtin, Nexus One keeps its index in IQ Server's PostgreSQL database, which is supported only up to 10,000 applications. IQ Server refuses PostgreSQL to an estate already above that when it is first chosen, for example a restored database, and builtin creates no OpenSearch to choose instead. Use --search-engine opensearch at size $SIZE unless the estate stays at 10,000 applications or fewer." >&2
     fi
 }
 
