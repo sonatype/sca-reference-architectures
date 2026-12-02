@@ -63,7 +63,7 @@ variable "workload_profile_type" {
 variable "iq_docker_image" {
   description = "Docker image for Nexus IQ Server"
   type        = string
-  default     = "sonatype/nexus-iq-server:1.209.4"
+  default     = "sonatype/nexus-iq-server:1.210.0"
 }
 
 variable "java_opts" {
