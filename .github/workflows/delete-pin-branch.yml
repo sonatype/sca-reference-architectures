@@ -1,0 +1,32 @@
+# Deletes the branch of a merged IQ Server pin pull request (iq-server-<version>), which the job that
+# opens it does not delete and the repository setting "Automatically delete head branches" does not
+# cover while it is off. Only a branch in this repository whose name starts with iq-server- is deleted.
+name: Delete pin branch
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  delete-branch:
+    if: >-
+      github.event.pull_request.merged == true
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && startsWith(github.event.pull_request.head.ref, 'iq-server-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Delete the head branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/branches/${BRANCH}" --silent 2>/dev/null; then
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${BRANCH}"
+            echo "Deleted ${BRANCH}"
+          else
+            echo "${BRANCH} is already gone"
+          fi
