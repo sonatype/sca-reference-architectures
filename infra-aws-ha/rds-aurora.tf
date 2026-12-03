@@ -150,7 +150,7 @@ resource "aws_iam_role" "aurora_enhanced_monitoring" {
 
 resource "aws_iam_role_policy_attachment" "aurora_enhanced_monitoring" {
   role       = aws_iam_role.aurora_enhanced_monitoring.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole"
+  policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole"
 }
 
 
