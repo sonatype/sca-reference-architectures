@@ -272,9 +272,10 @@ tune_host() {
 }
 
 # Caps the OpenSearch logs. The package already deletes old files, but its limits add up to far more
-# than the OS disk holds: 2 GB of archives for each server log, and 1 GB x 4 for each deprecation,
-# slow and task log. This cuts them to 512 MB of archives and 128 MB x 2. Only the exact values the
-# package ships are replaced, so a package that ships others is left as it is and the log says so.
+# than the OS disk holds: 2 GB of archives shared by the two server logs, and 1 GB x 4 for each
+# deprecation, slow and task log. This cuts them to 512 MB of archives shared by the two server logs
+# and 128 MB x 2. Only the exact values the package ships are replaced. If any of the three settings
+# holds another value afterwards, or none is found, the log says so and that value is left as it is.
 limit_logs() {
   local f="$CONF_DIR/log4j2.properties"
   sed -i \
@@ -282,7 +283,13 @@ limit_logs() {
     -e 's/\.policies\.size\.size = 1GB$/.policies.size.size = 128MB/' \
     -e 's/\.strategy\.max = 4$/.strategy.max = 2/' \
     "$f"
-  if grep -q 'exceeds = 512MB' "$f" && ! grep -q 'size\.size = 1GB' "$f"; then
+  if awk '
+    /\.(exceeds|policies\.size\.size|strategy\.max) = / {
+      n++
+      if ($0 !~ /\.exceeds = 512MB$|\.policies\.size\.size = 128MB$|\.strategy\.max = 2$/) bad = 1
+    }
+    END { exit !(n > 0 && !bad) }
+  ' "$f"; then
     log "log limits applied to $f"
   else
     log "WARNING: $f holds log limits this script does not know, check them by hand"
