@@ -120,6 +120,28 @@ plugins.security.check_snapshot_restore_write_privileges: true
 plugins.security.restapi.roles_enabled: ["all_access", "security_rest_api_access"]
 YML
 
+# Caps the OpenSearch logs. The package already deletes old files, but its limits add up to far more
+# than the boot disk holds: 2 GB of archives shared by the two server logs, and 1 GB x 4 for each
+# deprecation, slow and task log. This cuts them to 512 MB of archives shared by the two server logs
+# and 128 MB x 2. Only the exact values the package ships are replaced. If any of the three settings
+# holds another value afterwards, or none is found, the log says so and that value is left as it is.
+sed -i \
+  -e 's/\.exceeds = 2GB$/.exceeds = 512MB/' \
+  -e 's/\.policies\.size\.size = 1GB$/.policies.size.size = 128MB/' \
+  -e 's/\.strategy\.max = 4$/.strategy.max = 2/' \
+  "$C/log4j2.properties"
+if awk '
+  /\.(exceeds|policies\.size\.size|strategy\.max) = / {
+    n++
+    if ($0 !~ /\.exceeds = 512MB$|\.policies\.size\.size = 128MB$|\.strategy\.max = 2$/) bad = 1
+  }
+  END { exit !(n > 0 && !bad) }
+' "$C/log4j2.properties"; then
+  echo "log limits applied to $C/log4j2.properties"
+else
+  echo "WARNING: $C/log4j2.properties holds log limits this script does not know, check them by hand"
+fi
+
 mkdir -p /etc/systemd/system/opensearch.service.d
 printf '[Service]\nLimitMEMLOCK=infinity\nLimitNOFILE=65536\n' > /etc/systemd/system/opensearch.service.d/override.conf
 systemctl daemon-reload

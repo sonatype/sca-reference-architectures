@@ -271,6 +271,31 @@ tune_host() {
   printf '[Service]\nLimitMEMLOCK=infinity\nLimitNOFILE=65536\n' >/etc/systemd/system/opensearch.service.d/override.conf
 }
 
+# Caps the OpenSearch logs. The package already deletes old files, but its limits add up to far more
+# than the OS disk holds: 2 GB of archives shared by the two server logs, and 1 GB x 4 for each
+# deprecation, slow and task log. This cuts them to 512 MB of archives shared by the two server logs
+# and 128 MB x 2. Only the exact values the package ships are replaced. If any of the three settings
+# holds another value afterwards, or none is found, the log says so and that value is left as it is.
+limit_logs() {
+  local f="$CONF_DIR/log4j2.properties"
+  sed -i \
+    -e 's/\.exceeds = 2GB$/.exceeds = 512MB/' \
+    -e 's/\.policies\.size\.size = 1GB$/.policies.size.size = 128MB/' \
+    -e 's/\.strategy\.max = 4$/.strategy.max = 2/' \
+    "$f"
+  if awk '
+    /\.(exceeds|policies\.size\.size|strategy\.max) = / {
+      n++
+      if ($0 !~ /\.exceeds = 512MB$|\.policies\.size\.size = 128MB$|\.strategy\.max = 2$/) bad = 1
+    }
+    END { exit !(n > 0 && !bad) }
+  ' "$f"; then
+    log "log limits applied to $f"
+  else
+    log "WARNING: $f holds log limits this script does not know, check them by hand"
+  fi
+}
+
 install_iq_user_unit() {
   cat >/etc/systemd/system/opensearch-iq-user.service <<UNIT
 [Unit]
@@ -307,6 +332,7 @@ setup() {
   tune_host
   install_certificates
   write_config
+  limit_logs
   systemctl daemon-reload
   systemctl enable opensearch
   systemctl restart opensearch
