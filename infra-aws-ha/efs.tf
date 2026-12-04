@@ -149,7 +149,7 @@ resource "aws_iam_role" "efs_backup_role" {
 
 resource "aws_iam_role_policy_attachment" "efs_backup_policy" {
   role       = aws_iam_role.efs_backup_role.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup"
+  policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup"
 }
 
 

@@ -51,6 +51,9 @@ data "aws_availability_zones" "available" {
 
 data "aws_caller_identity" "current" {}
 
+# "aws" in the commercial regions, "aws-us-gov" in GovCloud.
+data "aws_partition" "current" {}
+
 resource "aws_vpc" "iq_vpc" {
   cidr_block           = var.vpc_cidr
   enable_dns_hostnames = true

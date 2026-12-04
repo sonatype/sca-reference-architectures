@@ -18,6 +18,9 @@ data "aws_availability_zones" "available" {
 
 data "aws_caller_identity" "current" {}
 
+# "aws" in the commercial regions, "aws-us-gov" in GovCloud.
+data "aws_partition" "current" {}
+
 locals {
   # Base for the network Name tags: cluster_name without a trailing "-cluster", which
   # keeps the default tags at "ref-arch-iq-ha-*".
